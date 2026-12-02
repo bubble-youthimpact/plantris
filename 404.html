@@ -54,7 +54,7 @@ h2{font-size:15px;font-weight:600;margin:24px 0 12px}
 @media(min-width:560px){.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;margin:0 0 20px}
 .head h1{text-align:center}
-.back{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.back{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;margin-left:-16px} /* pulls the arrow in line with the page content; tap area unchanged */
 .back svg{width:26px;height:26px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
@@ -225,6 +225,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .tiers li:last-child{border-bottom:0}
 .tiers li.on{color:var(--green);font-weight:600}
 .auth{max-width:480px;margin:0 auto}
+.legalnote{text-align:center;font-size:13px;color:var(--muted);margin:22px 0 16px;line-height:1.6}
+.legalnote a,.legal a{color:var(--green);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.legal{line-height:1.65;font-size:15px}
+.legal h2{font-size:17px;font-weight:600;margin:26px 0 6px}
+.legal p{margin:0 0 10px}
+.legal ul{margin:0 0 10px;padding-left:20px}
+.legal li{margin:0 0 6px}
 .auth h1{text-align:center;font-size:22px;margin:20px 0}
 details.calc-m summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600;min-height:32px}
 details.calc-m summary::-webkit-details-marker{display:none}
@@ -439,12 +446,13 @@ window.addEventListener("popstate", render);
 const ROUTES = {"/":home, "/calculate":calc, "/activities":acts, "/profile":profile, "/login":login, "/signup":signup, "/profile/edit":edit,
  "/friends":friends, "/welcome":welcome, "/achievements":achievements, "/lessons":lessons, "/leaderboard":board, "/data":dataPage, "/quiz":quiz, "/result":result};
 function resolve(p){ if (ROUTES[p]) return [ROUTES[p]];
+ if (p === "/privacy" || p === "/terms") return [legal, p.slice(1)];
  let m; if ((m = p.match(/^\/activities\/([\w-]+)$/))) { const a = DATA.acts.find(x => slug(x.t) === m[1]); if (a) return [activity, a] }
  if ((m = p.match(/^\/lessons\/([\w-]+)$/))) { const i = DATA.lessons.findIndex(x => slug(x.t) === m[1]); if (i > -1) return [lesson, i] }
  return [notFound] }
 
 const NAV = [["/","Home","home"],["/calculate","Calculate","calc"],["/activities","Activities","check"],["/profile","Profile","user"]];
-function navHTML(p){ const sec = "/" + (p.split("/")[1]||""); const profSecs = ["/profile","/login","/signup","/welcome","/friends","/achievements","/lessons","/leaderboard"];
+function navHTML(p){ const sec = "/" + (p.split("/")[1]||""); const profSecs = ["/profile","/login","/signup","/welcome","/friends","/achievements","/lessons","/leaderboard","/privacy","/terms"];
  return NAV.map(([h,l,i]) => { const on = h === "/" ? (sec === "/" || sec === "/data" || sec === "/quiz" || sec === "/result") : h === "/profile" ? profSecs.includes(sec) : sec === h;
   return `<a href="${BASE}${h.slice(1)}" data-go="${h}" class="tab${on?" on":""}"${on?' aria-current="page"':""}>${ic(i, on)}<span>${l}</span></a>` }).join("") }
 
@@ -659,7 +667,8 @@ function profile(){ if (!me()) return login(); const d = D(); const t = tierOf(d
  <button class="card stat" data-go="/leaderboard"><span class="muted">Leader&shy;boards:</span><span class="ico" style="background:var(--soft);color:var(--green)">${ic("podium")}</span><strong id="prank">…</strong></button></div>
  <button class="btn" id="patt" style="margin:14px 0;min-height:64px;border-radius:26px;font-size:17px;font-weight:600"${att?" disabled":""}>${ic("cal", true).replace("<svg",'<svg style="width:28px;height:28px"')}${att ? "Checked in today" : "Attendance (+50 points)"}</button>
  <div class="stack">${[["/profile/edit","Profile","user"],["/friends","Friends","users"],["/achievements","Achievements","trophy"],["/lessons","Lessons (& earn points!)","book"]].map(([h,l,i]) =>
-  `<button class="card li mrow" data-go="${h}"><span class="mi">${ic(i)}</span><b class="grow">${l}</b>${ic("right")}</button>`).join("")}</div>`}
+  `<button class="card li mrow" data-go="${h}"><span class="mi">${ic(i)}</span><b class="grow">${l}</b>${ic("right")}</button>`).join("")}</div>
+ ${legalLinks()}`}
 profile.t = () => me() ? "Dashboard" : "Login";
 profile.after = () => { if (!me()) return login.after();
  const b = document.getElementById("patt");
@@ -678,6 +687,7 @@ function login(){ return `<div class="auth"><h1>Login</h1><form class="stack" id
  <div class="fgt"><button type="button" class="link" id="lforgot">Find your password</button><div class="err" id="lerr" role="alert"></div></div><button class="btn" id="lbtn">Login</button></form>
  ${orLine}${gbtn}
  <p class="center">Don't have an account? <button class="link" data-go="/signup" style="font-size:inherit;min-height:0;vertical-align:baseline">Sign up</button></p>
+ ${legalLinks("By continuing, you agree to our ")}
  ${demoNote()}</div>`}
 let demoNote = () => "";
 
@@ -701,7 +711,7 @@ login.after = () => {
 function signup(){ return head("Sign up","/login") + `<div class="auth"><form class="stack" id="sf" novalidate>
  ${[["sn","Name","text","name"],["su","Username","text","username"],["se","Email","email","email"],["sp","Password","password","new-password"],["sc","Country","text","country-name"]].map(([id,l,t,ac]) =>
   `<div class="field"><label for="${id}">${l}<em>*</em></label><input class="input" id="${id}" type="${t}" autocomplete="${ac}"></div>`).join("")}
- <div class="err" id="serr" role="alert"></div><button class="btn" id="sbtn">Create account</button></form>${orLine}${gbtn}</div>`}
+ <div class="err" id="serr" role="alert"></div><button class="btn" id="sbtn">Create account</button></form>${orLine}${gbtn}${legalLinks("By creating an account, you agree to our ")}</div>`}
 signup.t = () => "Sign up";
 signup.after = () => { googleHandler("serr");
  document.getElementById("sf").onsubmit = e => { e.preventDefault(); busy(document.getElementById("sbtn"), async () => { const v = id => document.getElementById(id).value.trim(); const err = document.getElementById("serr");
@@ -718,6 +728,7 @@ function welcome(){ if (!ONBOARD) return me() ? profile() : login(); return `<di
  <div class="field"><label for="wu">Username<em>*</em></label><input class="input" id="wu" autocomplete="username"></div>
  <div class="field"><label for="wc">Country<em>*</em></label><input class="input" id="wc" autocomplete="country-name"></div>
  <div class="err" id="werr" role="alert"></div><button class="btn" id="wbtn">Start</button></form>
+ ${legalLinks("By continuing, you agree to our ")}
  <p class="center"><button class="link" id="wout">Use a different account</button></p></div>`}
 welcome.t = () => "Welcome";
 welcome.after = () => { if (!ONBOARD) return me() ? profile.after() : login.after();
@@ -844,6 +855,79 @@ function result(){ const d = D(); if (!d.avg) return quiz(); const a = d.avg.ans
  <div style="margin-top:10px">${q.o.map(([o,f],oi) => `<div style="padding:4px 0">${"ABCDE"[oi]}. <b>${o.replace(/ \(.*\)$/,"")}</b> = ${q.k==="t" || !f ? f : f.toFixed(2)} ${q.u}</div>`).join("")}</div></section>`).join("")}</div></details>
  <button class="btn" style="margin-top:20px" data-go="/">Stay under your average!</button>`}
 result.t = () => "Result";
+
+/* ---------- PRIVACY POLICY & TERMS OF SERVICE (/privacy, /terms) ---------- */
+const LEGAL_UPDATED = "December 2, 2026";
+const LEGAL_EMAIL = "bubble.youthimpact@gmail.com";
+const LEGAL = {
+ privacy: {title: "Privacy Policy", intro: `This policy explains what information Plantris collects, why, and the choices you have. Plantris is a carbon footprint app run by Youth Impact Studios ("we", "us"). It applies to the app at app.plantris.org.`,
+  sections: [
+   ["Information we collect", [
+    `<b>Account details:</b> your name, username, email address, country and password. If you sign in with Google, we receive your name and email address from Google. We never see your Google password, and your Plantris password is stored in encrypted form by Firebase Authentication.`,
+    `<b>Optional profile details:</b> age, gender and occupation, only if you add them on your profile.`,
+    `<b>App activity:</b> your average footprint quiz answers, daily carbon calculations, completed activities, lesson progress, attendance check-ins, points, tiers and achievements.`,
+    `<b>Friends:</b> friend requests you send, receive and accept.`]],
+   ["How we use your information", [
+    `To create your account and keep you signed in.`,
+    `To save your data so it is there on any device you sign in on.`,
+    `To calculate your footprint, points, tiers, streaks and achievements.`,
+    `To run friends and the leaderboard.`,
+    `To send password reset emails you ask for.`,
+    `We do not sell your information, show ads, or use it for advertising.`]],
+   ["What other users can see", [
+    `Other signed-in users can see your <b>name, username and points</b>, on the leaderboard and when they search for you to add a friend. Your email address, profile details and carbon records stay private to you.`]],
+   ["Where your information is stored", [
+    `Accounts are handled by Google Firebase Authentication. App data is stored in Google Cloud Firestore in Seoul, South Korea. Google acts as our service provider and may process data in other countries under its own safeguards.`,
+    `The website is hosted on GitHub Pages, and some app code loads from the jsDelivr network. These services may log your IP address and browser details for security and reliability.`,
+    `News headlines link to outside news sites. Their images load from those sites, and their own privacy policies apply when you open an article.`]],
+   ["Cookies and browser storage", [
+    `Plantris uses your browser's storage only to keep you signed in. We do not use tracking or advertising cookies.`]],
+   ["How long we keep it", [
+    `We keep your information while your account exists. When you delete your account, your profile, username, saved data and friend requests are deleted straight away. Copies in Google's backups are removed on Google's normal schedule.`]],
+   ["Your choices and rights", [
+    `You can view and update your details on the Profile page at any time.`,
+    `You can delete your account and all its data under Profile → Delete account.`,
+    `You can ask us to access, correct, delete or stop processing your information, or ask any question about this policy, by emailing <a href="mailto:${LEGAL_EMAIL}">${LEGAL_EMAIL}</a>.`]],
+   ["Children", [
+    `If you are under 14, please ask a parent or guardian before creating an account. If we learn that a child under 14 signed up without consent, we will delete the account. Parents can contact us at the email above.`]],
+   ["Security", [
+    `Your data is sent over encrypted connections and protected by access rules, so only you can read your private data. No system is completely secure, so please use a strong password.`]],
+   ["Changes to this policy", [
+    `If we make important changes, we will update the date below.`]]]},
+ terms: {title: "Terms of Service", intro: `These terms are the rules for using Plantris, a carbon footprint app run by Youth Impact Studios ("we", "us") at app.plantris.org. By creating an account or using Plantris, you agree to them.`,
+  sections: [
+   ["Using Plantris", [
+    `Plantris is free to use. If you are under 14, please ask a parent or guardian before signing up.`,
+    `Keep your login details private. You are responsible for what happens on your account.`]],
+   ["Fair play", [
+    `Do not choose a name or username that is offensive or pretends to be someone else.`,
+    `Do not cheat points or the leaderboard, for example with scripts or fake accounts.`,
+    `Do not try to access other people's accounts or data, or harm or overload the service.`,
+    `We may remove names, reset points, or suspend accounts that break these rules.`]],
+   ["Footprint estimates", [
+    `Carbon figures in Plantris are estimates based on average emission factors. They are for learning and motivation, not exact measurements, and not professional or scientific advice.`]],
+   ["Points and tiers", [
+    `Points, tiers and achievements are just for fun inside the app. They have no money value and cannot be exchanged or transferred.`]],
+   ["Content", [
+    `The app, its design, lessons and images belong to Plantris or their owners. You may use them for personal, non-commercial learning.`,
+    `News headlines link to outside websites. We do not control those sites and are not responsible for their content.`]],
+   ["Your account", [
+    `You can delete your account at any time under Profile → Delete account. We may suspend or close accounts that break these terms, and we may change or stop parts of the service.`]],
+   ["Disclaimer", [
+    `Plantris is provided "as is". We work to keep it accurate and available, but we cannot promise it will always be error-free or online. To the extent the law allows, we are not liable for indirect losses from using the app.`]],
+   ["Changes", [
+    `We may update these terms. If we make important changes, we will update the date below. Continuing to use Plantris means you accept the updated terms.`]],
+   ["Governing law", [
+    `These terms are governed by the laws of the Republic of Korea.`]],
+   ["Contact", [
+    `Questions? Email <a href="mailto:${LEGAL_EMAIL}">${LEGAL_EMAIL}</a>.`]]]}};
+function legal(kind){ const L = LEGAL[kind]; const other = kind === "privacy" ? ["terms", "Terms of Service"] : ["privacy", "Privacy Policy"];
+ return head(L.title, me() ? "/profile" : "/login") + `<article class="legal"><p>${L.intro}</p>
+ ${L.sections.map(([h, ps]) => `<h2>${h}</h2>${ps.length > 1 ? `<ul>${ps.map(p => `<li>${p}</li>`).join("")}</ul>` : `<p>${ps[0]}</p>`}`).join("")}
+ <p class="muted small" style="margin-top:28px">Last updated: ${LEGAL_UPDATED}</p>
+ <p class="small"><a href="${BASE}${other[0]}" data-go="/${other[0]}">${other[1]}</a></p></article>`}
+legal.t = kind => LEGAL[kind].title;
+const legalLinks = (lead = "") => `<p class="legalnote">${lead}<a href="${BASE}terms" data-go="/terms">Terms of Service</a>${lead ? " and " : " · "}<a href="${BASE}privacy" data-go="/privacy">Privacy Policy</a>${lead ? "." : ""}</p>`;
 
 function notFound(){ return `<div class="center" style="padding:40px 10px"><div style="display:grid;place-items:center">${tierArt(0, 120)}</div><h1 style="font-size:28px;margin:10px 0">Page not found</h1><p class="muted">This seed hasn't sprouted yet.</p><button class="btn sm" data-go="/" style="margin:auto">Go home</button></div>`}
 notFound.t = () => "Page not found";
