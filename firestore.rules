@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Public profile: name, username, points (leaderboard + friend search)
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid)
+        && request.resource.data.points is int
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow delete: if isMe(uid);
+    }
+
+    // Private account data: only the owner can read or write
+    match /users/{uid} {
+      allow read, write: if isMe(uid);
+    }
+
+    // Username -> uid lookup, keeps usernames unique
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Friend requests: id is fromUid_toUid
+    match /friendRequests/{id} {
+      // resource == null: checking for a request that doesn't exist yet (used when adding a friend)
+      allow read: if signedIn() && (resource == null || resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.status == 'pending' && id == request.auth.uid + '_' + request.resource.data.to;
+      // only the receiver can accept
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to;
+      // either side can decline, cancel or unfriend
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+  }
+}
