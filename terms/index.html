@@ -213,6 +213,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .x svg{width:28px;height:28px}
 .danger{color:var(--red);background:#fbe7ea;border-radius:99px;padding:8px 22px;min-height:44px;font-weight:500}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:99px;z-index:60;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:pop .3s}
+.spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(3,112,79,.15);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
 @keyframes pop{from{opacity:0;transform:translate(-50%,10px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .center{text-align:center}
@@ -460,7 +463,7 @@ const view = document.getElementById("view");
 let cleanup = null;
 function render(){ if (cleanup) { cleanup(); cleanup = null } const p = curPath(); const [fn, arg] = resolve(p);
  document.getElementById("tabs").innerHTML = navHTML(p);
- if (BOOTING) { view.innerHTML = `<div class="center" style="padding:30vh 0;display:grid;place-items:center">${tierArt(1, 72)}<p class="muted">Loading…</p></div>`; return }
+ if (BOOTING) { view.innerHTML = `<div style="padding:32vh 0;display:grid;place-items:center"><div class="spinner" role="status" aria-label="Loading"></div></div>`; return }
  if (ONBOARD && p !== "/welcome") { go("/welcome"); return }
  view.innerHTML = fn(arg); if (fn.after) fn.after(arg); document.title = fn === home ? "Plantris – Track your carbon footprint" : (fn.t ? fn.t(arg) + " · " : "") + "Plantris" }
 const head = (title, back) => `<div class="head"><button class="back" data-go="${back}" aria-label="Back">${ic("left")}</button><h1>${esc(title)}</h1><span></span></div>`;
